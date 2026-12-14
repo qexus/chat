@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Chat">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<title>QEXUS Messenger</title>
+<title>Chat</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
-<link rel="manifest" href="/manifest.webmanifest?v=2">
+<link rel="manifest" href="/manifest.webmanifest?v=3">
 <link rel="stylesheet" href="/style.css?v=3">
-<script src="/push.js?v=2" defer></script>
+<script src="/push.js?v=3" defer></script>
 <script src="/app.js?v=5" defer></script>
 </head>
 <body>
 <main id="wizard" class="window">
- <h1 class="title"><img src="icon.svg" alt="">QEXUS Messenger · Мастер подключения</h1>
+ <h1 class="title"><img src="icon.svg" alt="">Chat · Мастер подключения</h1>
  <div class="wizardBody">
   <aside class="art" aria-hidden="true">
-   <div class="brand">QEXUS<small>MESSENGER</small></div>
+   <div class="brand">CHAT<small>RETRO MESSENGER</small></div>
    <svg viewBox="0 0 160 204" shape-rendering="crispEdges" fill="#c9fbff">
     <path d="M18 14h2v2h-2zM14 51h2v2h-2zM80 50h3v3h-3zM134 110h2v2h-2zM58 21h2v2h-2zM132 82h2v2h-2zM141 52h2v2h-2zM126 5h2v2h-2zM12 101h2v2h-2z"/>
     <path d="M35 30h3v5h5v3h-5v5h-3v-5h-5v-3h5zM142 91h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/>
@@ -42,10 +43,10 @@
    <noscript>Для подключения включите JavaScript.</noscript>
    <form id="choose">
     <h2>Добро пожаловать!</h2>
-    <p>В QEXUS у каждого свой номер. По нему друзья смогут найти тебя и написать.</p>
+    <p>В Chat у каждого свой номер. По нему друзья смогут найти тебя и написать.</p>
     <fieldset><legend>С чего начнём?</legend>
      <label class="choice"><input type="radio" name="mode" value="new" checked><span>Получить новый номер<small>Я здесь впервые</small></span></label>
-     <label class="choice"><input type="radio" name="mode" value="login"><span>Войти со своим номером<small>У меня уже есть UIN в QEXUS</small></span></label>
+     <label class="choice"><input type="radio" name="mode" value="login"><span>Войти со своим номером<small>У меня уже есть UIN в Chat</small></span></label>
     </fieldset>
     <div class="actions"><button class="primary">Далее ›</button></div>
    </form>
@@ -61,7 +62,7 @@
    </form>
    <form id="login" hidden>
     <h2>Вход в сеть</h2>
-    <p>Введи номер, который ты получил при регистрации в QEXUS.</p>
+    <p>Введи номер, который ты получил при регистрации в Chat.</p>
     <label>Мой номер (UIN)<input id="uin" inputmode="numeric" autocomplete="username" required></label>
     <label>Пароль<input id="loginPassword" type="password" autocomplete="current-password" required></label>
     <div class="actions"><button class="back" type="button">‹ Назад</button><button class="primary">Войти</button></div>
@@ -69,7 +70,7 @@
    <section id="registering" role="status" hidden><h2>Получаем номер…</h2><progress aria-label="Регистрация"></progress></section>
    <section id="success" hidden>
     <h2>Регистрация завершена!</h2>
-    <p><b id="issuedNick"></b>, твой номер в QEXUS (UIN):</p>
+    <p><b id="issuedNick"></b>, твой номер в Chat (UIN):</p>
     <strong id="issued"></strong>
     <p>Сохрани номер для входа. Поделись им с друзьями, чтобы они могли тебя добавить.</p>
     <div class="actions"><button type="button" class="primary" id="finish">Готово</button></div>
@@ -81,7 +82,7 @@
 <main id="messenger" data-pane="contacts" hidden>
  <div role="status" id="notice"></div>
  <section class="window roster">
-  <h1 class="title"><img src="icon.svg" alt="">QEXUS Messenger</h1>
+  <h1 class="title"><img src="icon.svg" alt="">Chat</h1>
   <div class="identity"><b id="myNick"></b><small>UIN: <span id="myUin"></span></small></div>
   <select id="status" aria-label="Мой статус"><option value="online">В сети</option><option value="away">Отошёл</option></select>
   <form id="add"><input id="contactUin" inputmode="numeric" placeholder="Номер друга" aria-label="Номер друга" required><button>Добавить</button></form>
@@ -105,7 +106,7 @@
 </main>
 <dialog id="adminPanel" aria-labelledby="adminTitle">
  <form method="dialog"><button type="submit">Закрыть</button></form>
- <h2 id="adminTitle">Админка QEXUS</h2>
+ <h2 id="adminTitle">Админка Chat</h2>
  <p id="adminSummary" role="status"></p>
  <p id="adminVisits"></p>
  <p class="adminNote">Посещения считаются с запуска счётчика. Это приблизительные открытия чата, не число уникальных людей.</p>

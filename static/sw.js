@@ -2,7 +2,7 @@
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 self.addEventListener('push', event => {
-  event.waitUntil(self.registration.showNotification('QEXUS Messenger',{
+  event.waitUntil(self.registration.showNotification('Chat',{
     body:'Новое сообщение. Открой чат, чтобы его прочитать.',
     tag:'qexus-inbox', icon:'/icon.svg'
   }));

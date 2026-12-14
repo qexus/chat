@@ -70,6 +70,17 @@ class Chat(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertTrue(response.read())
 
+    def test_public_name_and_install_identity(self):
+        client = Client(self.url)
+        with client.http.open(self.url+'/', timeout=4) as response:
+            page = response.read()
+            self.assertIn(b'<title>Chat</title>',page)
+            self.assertIn(b'name="apple-mobile-web-app-title" content="Chat"',page)
+        with client.http.open(self.url+'/manifest.webmanifest', timeout=4) as response:
+            manifest = json.load(response)
+        self.assertEqual((manifest['name'],manifest['short_name']),('Chat','Chat'))
+        self.assertEqual((manifest['id'],manifest['start_url'],manifest['scope']),('/','/','/'))
+
     def test_admin_overview_and_aggregate_visits(self):
         guest, admin, member = (Client(self.url) for _ in range(3))
         guest.call('admin/overview', expect=401)

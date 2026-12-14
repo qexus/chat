@@ -32,7 +32,7 @@ window.qexusPush = function(api) {
         message('Уведомления отключены на этом устройстве.');
       } else {
         if (Notification.permission === 'denied') {
-          message('Разреши уведомления для QEXUS в настройках устройства или браузера.');
+          message('Разреши уведомления для Chat в настройках устройства или браузера.');
           return;
         }
         // Start subscription within the click. No background permission prompts.
