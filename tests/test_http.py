@@ -70,6 +70,30 @@ class Chat(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertTrue(response.read())
 
+    def test_admin_overview_and_aggregate_visits(self):
+        guest, admin, member = (Client(self.url) for _ in range(3))
+        guest.call('admin/overview', expect=401)
+        guest.call('visit', {})
+        guest.call('visit', {})
+        uin = admin.call('register',dict(nick='Админ',invite=self.invite(),password=PASSWORD))['user']['uin']
+        member.call('register',dict(nick='Участник',invite=self.invite(),password=PASSWORD))
+        admin.call('admin/overview', expect=403)
+        Path(self.cli[-1]).with_name('admin-uin').write_text(str(uin))
+        self.stop()
+        self.start()
+        self.assertTrue(admin.call('me')['admin'])
+        self.assertFalse(member.call('me')['admin'])
+        member.call('admin/overview', expect=403)
+        result = admin.call('admin/overview')
+        self.assertEqual(result['accounts'], {'registered':2,'online':2})
+        self.assertEqual(result['visits'], {'today':2,'week':2,'total':2})
+        self.assertEqual(set(result['users'][0]), {'uin','nick','status'})
+        member.call('logout', {})
+        online = admin.call('admin/overview?online=1')
+        self.assertEqual([x['uin'] for x in online['users']], [uin])
+        admin.call('logout', {})
+        admin.call('admin/overview', expect=401)
+
     def test_expired_invite(self):
         code = self.invite()
         db = sqlite3.connect(self.cli[-1])

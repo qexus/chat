@@ -4,6 +4,7 @@ import base64
 import ipaddress
 from collections import defaultdict, deque
 from contextlib import closing
+from datetime import datetime, timedelta
 import hashlib
 import hmac
 from http.cookies import SimpleCookie, CookieError
@@ -18,6 +19,9 @@ import threading
 import time
 import unicodedata
 from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
+
+STATS_TZ = ZoneInfo('America/Toronto')
 
 STATIC = Path(__file__).resolve().parent / 'static'
 TYPES = {'index.html':'text/html', 'style.css':'text/css', 'app.js':'text/javascript',
@@ -40,6 +44,8 @@ CREATE TABLE IF NOT EXISTS messages(
     id INTEGER PRIMARY KEY, sender INTEGER REFERENCES users, recipient INTEGER REFERENCES users,
     text TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS dialog ON messages(sender,recipient,id);
+CREATE TABLE IF NOT EXISTS visit_days(
+    day TEXT PRIMARY KEY, visits INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS signup_guard(
     challenge TEXT PRIMARY KEY, scope TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS signup_guard_scope ON signup_guard(scope,at);
@@ -269,6 +275,13 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute('DELETE FROM push_queue WHERE device=? AND message=?',(endpoint_id,msg))
             else: raise Error()
             return {}
+        if route == 'POST /api/visit':
+            throttle('visit:total', 240)
+            throttle(('visit', self.signup_scope()), 18)
+            today = datetime.fromtimestamp(now, STATS_TZ).date().isoformat()
+            db.execute('INSERT INTO visit_days VALUES (?,1) ON CONFLICT(day) DO UPDATE SET visits=visits+1',
+                       (today,))
+            return {'counted':True}
         if route == 'GET /api/signup':
             if not self.server.public_signup:
                 return {'open':False}
@@ -335,7 +348,8 @@ class Handler(BaseHTTPRequestHandler):
             self.cookie = secrets.token_urlsafe(32)
             db.execute('DELETE FROM sessions WHERE token=? OR expires<=?',(token,now))
             db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(self.cookie),me,now+SESSION_SECS))
-            return {'user':dict(db.execute('SELECT uin,nick,status FROM users WHERE uin=?',(me,)).fetchone())}
+            return {'user':dict(db.execute('SELECT uin,nick,status FROM users WHERE uin=?',(me,)).fetchone()),
+                    'admin':me == self.server.admin_uin}
 
         user = db.execute('''SELECT uin,nick,status,seen FROM sessions JOIN users ON owner=uin
                              WHERE token=? AND expires>?''',(token,now)).fetchone()
@@ -349,7 +363,29 @@ class Handler(BaseHTTPRequestHandler):
         if now-user['seen']>=10:
             db.execute('UPDATE users SET seen=? WHERE uin=?',(now,me))
         if route=='GET /api/me':
-            return {'user':{k:user[k] for k in ('uin','nick','status')}}
+            return {'user':{k:user[k] for k in ('uin','nick','status')},
+                    'admin':me == self.server.admin_uin}
+        if route=='GET /api/admin/overview':
+            if me != self.server.admin_uin:
+                raise Error(403,'Нет доступа к админке.')
+            throttle((route,me),30)
+            after = number(data.get('after','0'),allow_zero=True)
+            active = data.get('online') == '1'
+            today = datetime.fromtimestamp(now,STATS_TZ).date()
+            counts = db.execute("""SELECT COUNT(*) AS registered,
+                    COUNT(CASE WHEN seen>? THEN 1 END) AS online FROM users""",
+                    (now-PRESENCE_SECS,)).fetchone()
+            visits = db.execute("""SELECT
+                    COALESCE(SUM(CASE WHEN day=? THEN visits END),0) AS today,
+                    COALESCE(SUM(CASE WHEN day>=? THEN visits END),0) AS week,
+                    COALESCE(SUM(visits),0) AS total FROM visit_days""",
+                    (today.isoformat(),(today-timedelta(days=6)).isoformat())).fetchone()
+            rows = db.execute("""SELECT uin,nick,CASE WHEN seen>? THEN status ELSE 'offline' END AS status
+                    FROM users WHERE uin>? AND (?=0 OR seen>?) ORDER BY uin LIMIT 51""",
+                    (now-PRESENCE_SECS,after,int(active),now-PRESENCE_SECS)).fetchall()
+            return {'accounts':dict(counts),'visits':dict(visits),
+                    'users':[dict(r) for r in rows[:50]],
+                    'next':rows[49]['uin'] if len(rows)==51 else None}
         if route=='GET /api/push/status':
             return {'publicKey':self.server.push_public,'available':bool(self.server.push_public),
                     'hasSubscription':bool(db.execute('SELECT 1 FROM push_devices WHERE session=?',(token,)).fetchone())}
@@ -481,6 +517,12 @@ if __name__ == '__main__':
         with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as server:
             server.db, server.origin = args.db, args.origin
             server.public_signup = args.public_signup
+            admin_config = Path(args.db).with_name('admin-uin')
+            server.admin_uin = None
+            if admin_config.is_file():
+                value = admin_config.read_text().strip()
+                if re.fullmatch(r'[1-9][0-9]{0,17}',value):
+                    server.admin_uin = int(value)
             server.challenge_key = secrets.token_bytes(32)
             server.push_secret = None
             server.push_public = None

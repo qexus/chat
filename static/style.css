@@ -83,3 +83,14 @@ time{font-size:.83rem;color:#575757;flex:none}
 .conversation{min-height:0}.identity,#peerName,.name{unicode-bidi:plaintext}.msg p{unicode-bidi:plaintext}
 
 #contactRequests{background:#f8f7ef;padding:5px;box-shadow:var(--well);max-height:138px;overflow:auto;min-height:min-content}.requestRow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px}.requestName{min-width:100%;overflow-wrap:anywhere}.requestRow button{flex:1;padding-inline:6px}
+
+#adminPanel{width:min(34rem,calc(100% - 24px));max-height:82vh;max-height:82dvh;overflow:auto;border:2px solid #686760;background:#f7f5ed;color:#1d2524;padding:16px;box-shadow:5px 5px #3337}
+#adminPanel::backdrop{background:#1119}
+#adminPanel form{text-align:right}
+#adminPanel h2{margin:6px 0 12px}
+#adminPanel p{margin:8px 0}
+#adminPanel .adminNote{font-size:.85em;color:#4c5350}
+#adminPanel .adminControls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0}
+#adminPanel table{border-collapse:collapse;width:100%;margin:6px 0 12px;text-align:left}
+#adminPanel th,#adminPanel td{padding:7px;border-bottom:1px solid #bcbab0;overflow-wrap:anywhere}
+#adminPanel th{background:#dfebe2}

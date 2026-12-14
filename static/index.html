@@ -9,9 +9,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
 <link rel="manifest" href="/manifest.webmanifest?v=2">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 <script src="/push.js?v=2" defer></script>
-<script src="/app.js?v=4" defer></script>
+<script src="/app.js?v=5" defer></script>
 </head>
 <body>
 <main id="wizard" class="window">
@@ -91,7 +91,7 @@
    <p id="pushInfo" hidden role="status"></p>
    <button type="button" id="invite">Скопировать приглашение</button>
   <input id="share" aria-label="Ссылка-приглашение" readonly hidden>
-  <div class="tools"><button type="button" id="sound">Звук</button><button type="button" id="logout">Выйти</button></div>
+  <div class="tools"><button type="button" id="sound">Звук</button><button type="button" id="adminOpen" hidden>Админка</button><button type="button" id="logout">Выйти</button></div>
  </section>
  <section class="window conversation">
   <div id="empty"><h2 class="title"><img src="icon.svg" alt="">Сообщения</h2><div><img src="icon.svg" alt="" width="64"><h2>Выбери контакт</h2>Или добавь друга по номеру.</div></div>
@@ -103,5 +103,18 @@
   </div>
  </section>
 </main>
+<dialog id="adminPanel" aria-labelledby="adminTitle">
+ <form method="dialog"><button type="submit">Закрыть</button></form>
+ <h2 id="adminTitle">Админка QEXUS</h2>
+ <p id="adminSummary" role="status"></p>
+ <p id="adminVisits"></p>
+ <p class="adminNote">Посещения считаются с запуска счётчика. Это приблизительные открытия чата, не число уникальных людей.</p>
+ <div class="adminControls">
+  <label><input type="checkbox" id="adminOnline"> Только активные</label>
+  <button type="button" id="adminReload">Обновить</button>
+ </div>
+ <table><thead><tr><th scope="col">UIN</th><th scope="col">Ник</th><th scope="col">Статус</th></tr></thead><tbody id="adminRows"></tbody></table>
+ <button type="button" id="adminMore" hidden>Ещё 50</button>
+</dialog>
 </body>
 </html>

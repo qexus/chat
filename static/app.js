@@ -138,10 +138,56 @@
   action('login', async () => {
     const data = await api('login', {uin:Number($('uin').value), password:$('loginPassword').value});
     $('login').reset();
-    enter(data.user);
+    enter(data.user,data.admin);
   }, authError);
   action('finish', () => enter(user), authError);
-  function enter(account) {
+  let adminAfter = null, adminRequest = 0;
+  async function loadAdmin(append = false) {
+    const seq = ++adminRequest;
+    $('adminMore').hidden = true;
+    if (!append) $('adminRows').replaceChildren();
+    $('adminSummary').textContent = 'Обновляю…';
+    try {
+      const result = await api('admin/overview?after=' + (append ? adminAfter : 0) +
+        '&online=' + ($('adminOnline').checked ? '1' : '0'));
+      if (seq !== adminRequest || !$('adminPanel').open) return;
+      $('adminSummary').textContent = 'Зарегистрировано: ' + result.accounts.registered +
+        ' · Активны сейчас: ' + result.accounts.online;
+      $('adminVisits').textContent = 'Посещения: ' + result.visits.today + ' сегодня · ' +
+        result.visits.week + ' за 7 дней · ' + result.visits.total + ' всего';
+      const labels = {online:'В сети', away:'Отошёл', offline:'Не в сети'};
+      for (const row of result.users) {
+        const tr = document.createElement('tr');
+        for (const value of [row.uin,row.nick,labels[row.status] || labels.offline]) {
+          const td = document.createElement('td');
+          td.textContent = value;
+          tr.append(td);
+        }
+        $('adminRows').append(tr);
+      }
+      adminAfter = result.next;
+      $('adminMore').hidden = !adminAfter;
+    } catch (err) {
+      if (seq === adminRequest) $('adminSummary').textContent = err.message;
+    }
+  }
+  $('adminOpen').onclick = () => {
+    $('adminPanel').showModal();
+    loadAdmin();
+  };
+  $('adminReload').onclick = () => loadAdmin();
+  $('adminOnline').onchange = () => loadAdmin();
+  $('adminMore').onclick = () => { if (adminAfter) loadAdmin(true); };
+  function countVisit() {
+    const key = 'qexus:last-tab-visit';
+    const now = Date.now();
+    try { if (now - Number(sessionStorage.getItem(key)) < 1800000) return; } catch {}
+    api('visit', {}).then(() => {
+      try { sessionStorage.setItem(key,String(now)); } catch {}
+    }).catch(() => {});
+  }
+  countVisit();
+  function enter(account, admin = false) {
     user = account;
     $('wizard').hidden = true;
     pushes?.ready();
@@ -149,6 +195,7 @@
     $('messenger').dataset.pane = 'contacts';
     $('myNick').textContent = account.nick;
     $('myUin').textContent = account.uin;
+    $('adminOpen').hidden = !admin;
     $('status').value = account.status === 'away' ? 'away' : 'online';
     poll();
   }
@@ -371,6 +418,6 @@
   window.addEventListener('online', poll);
   const choice = $('choose').querySelector('button[type=submit],input[type=submit],button:not([type])');
   choice.disabled = true;
-  api('me').then(({user}) => { if (user) enter(user); })
+  api('me').then(({user,admin}) => { if (user) enter(user,admin); })
     .catch(err => authError(err.message)).finally(() => { choice.disabled = false; });
 })();
