@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<title>QEXUS Messenger</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
+<link rel="manifest" href="/manifest.webmanifest?v=2">
+<link rel="stylesheet" href="/style.css?v=2">
+<script src="/push.js?v=2" defer></script>
+<script src="/app.js?v=4" defer></script>
+</head>
+<body>
+<main id="wizard" class="window">
+ <h1 class="title"><img src="icon.svg" alt="">QEXUS Messenger · Мастер подключения</h1>
+ <div class="wizardBody">
+  <aside class="art" aria-hidden="true">
+   <div class="brand">QEXUS<small>MESSENGER</small></div>
+   <svg viewBox="0 0 160 204" shape-rendering="crispEdges" fill="#c9fbff">
+    <path d="M18 14h2v2h-2zM14 51h2v2h-2zM80 50h3v3h-3zM134 110h2v2h-2zM58 21h2v2h-2zM132 82h2v2h-2zM141 52h2v2h-2zM126 5h2v2h-2zM12 101h2v2h-2z"/>
+    <path d="M35 30h3v5h5v3h-5v5h-3v-5h-5v-3h5zM142 91h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/>
+    <path d="M7 159h145M0 171h160M0 190h160M30 151L0 181M55 151L30 204M80 151v53M105 151l25 53M130 151l30 30" stroke="#3286c5"/>
+    <path fill="#001542" d="M20 148h100v6h10v8h-16v5H20zM24 177h99v8H24z"/>
+    <path fill="#a2a8b8" stroke="#06153d" stroke-width="3" d="M51 123h48v22H51zM19 139h106v20H19zM25 59h94v72H25zM28 166h86l8 15H20z"/>
+    <path fill="#eceadd" d="M27 61h86v64H27zM21 141h98v13H21zM29 167h84l5 10H24z"/>
+    <path fill="#53556b" d="M35 69h69v47H35zM86 145h26v4H86zM30 169h81v2H30zM28 173h86v2H28z"/>
+    <path fill="#001336" d="M38 72h66v44H38z"/>
+    <path fill="#057883" d="M40 74h62v40H40z"/>
+    <path fill="#56ff6d" d="M28 145h6v5h-6zM104 119h5v3h-5z"/>
+    <path fill="#091344" d="M52 85h40v25H52z"/>
+    <path fill="white" d="M49 82h40v25H49z"/>
+    <path d="m50 83 19 14 19-14M50 106l13-13m12 0 13 13" stroke="#477496" fill="none" stroke-width="2"/>
+    <path fill="#09205a" d="M91 18h48v5h5v28h-5v4h-23l-14 13V55H91v-4h-5V23h5z"/>
+    <path d="M88 15h48v5h5v28h-5v4h-23l-14 13V52H88v-4h-5V20h5z"/>
+    <path fill="#0a3684" d="M95 31h7v7h-7zM109 31h7v7h-7zM123 31h7v7h-7z"/>
+   </svg>
+  </aside>
+  <section class="steps">
+   <noscript>Для подключения включите JavaScript.</noscript>
+   <form id="choose">
+    <h2>Добро пожаловать!</h2>
+    <p>В QEXUS у каждого свой номер. По нему друзья смогут найти тебя и написать.</p>
+    <fieldset><legend>С чего начнём?</legend>
+     <label class="choice"><input type="radio" name="mode" value="new" checked><span>Получить новый номер<small>Я здесь впервые</small></span></label>
+     <label class="choice"><input type="radio" name="mode" value="login"><span>Войти со своим номером<small>У меня уже есть UIN в QEXUS</small></span></label>
+    </fieldset>
+    <div class="actions"><button class="primary">Далее ›</button></div>
+   </form>
+   <form id="register" hidden>
+    <h2>Новый пользователь</h2>
+    <label>Никнейм<input id="nick" maxlength="32" autocomplete="nickname" required></label>
+    <label>Пароль<input id="password" minlength="8" maxlength="128" placeholder="Минимум 8 символов" type="password" autocomplete="new-password" required></label>
+    <label>Повтори пароль<input id="confirm" minlength="8" maxlength="128" type="password" autocomplete="new-password" required></label>
+    <p id="signupHint" hidden>Приглашение не нужно. Браузер автоматически пройдёт короткую проверку.</p>
+    <div hidden aria-hidden="true"><label>Организация<input id="company" tabindex="-1" autocomplete="off"></label></div>
+    <label>Код приглашения<input id="inviteCode" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <div class="actions"><button class="back" type="button">‹ Назад</button><button class="primary">Получить номер</button></div>
+   </form>
+   <form id="login" hidden>
+    <h2>Вход в сеть</h2>
+    <p>Введи номер, который ты получил при регистрации в QEXUS.</p>
+    <label>Мой номер (UIN)<input id="uin" inputmode="numeric" autocomplete="username" required></label>
+    <label>Пароль<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <div class="actions"><button class="back" type="button">‹ Назад</button><button class="primary">Войти</button></div>
+   </form>
+   <section id="registering" role="status" hidden><h2>Получаем номер…</h2><progress aria-label="Регистрация"></progress></section>
+   <section id="success" hidden>
+    <h2>Регистрация завершена!</h2>
+    <p><b id="issuedNick"></b>, твой номер в QEXUS (UIN):</p>
+    <strong id="issued"></strong>
+    <p>Сохрани номер для входа. Поделись им с друзьями, чтобы они могли тебя добавить.</p>
+    <div class="actions"><button type="button" class="primary" id="finish">Готово</button></div>
+   </section>
+   <div id="authError" role="alert"></div>
+  </section>
+ </div>
+</main>
+<main id="messenger" data-pane="contacts" hidden>
+ <div role="status" id="notice"></div>
+ <section class="window roster">
+  <h1 class="title"><img src="icon.svg" alt="">QEXUS Messenger</h1>
+  <div class="identity"><b id="myNick"></b><small>UIN: <span id="myUin"></span></small></div>
+  <select id="status" aria-label="Мой статус"><option value="online">В сети</option><option value="away">Отошёл</option></select>
+  <form id="add"><input id="contactUin" inputmode="numeric" placeholder="Номер друга" aria-label="Номер друга" required><button>Добавить</button></form>
+  <div id="contactRequests" aria-label="Запросы в контакты" hidden></div>
+  <div id="contacts" aria-label="Контакты" role="group"></div>
+  <button type="button" id="pushToggle" hidden>Включить уведомления</button>
+   <p id="pushInfo" hidden role="status"></p>
+   <button type="button" id="invite">Скопировать приглашение</button>
+  <input id="share" aria-label="Ссылка-приглашение" readonly hidden>
+  <div class="tools"><button type="button" id="sound">Звук</button><button type="button" id="logout">Выйти</button></div>
+ </section>
+ <section class="window conversation">
+  <div id="empty"><h2 class="title"><img src="icon.svg" alt="">Сообщения</h2><div><img src="icon.svg" alt="" width="64"><h2>Выбери контакт</h2>Или добавь друга по номеру.</div></div>
+  <div id="chat" hidden>
+   <div class="title"><button type="button" id="toContacts">‹ Контакты</button><b id="peerName"></b></div>
+   <div id="peerStatus"></div>
+   <div id="history" role="log" aria-label="Переписка" tabindex="0"></div>
+   <form id="compose"><textarea id="message" maxlength="2000" rows="3" aria-label="Сообщение" placeholder="Напиши сообщение…" required></textarea><button id="send" class="primary">Отправить</button></form>
+  </div>
+ </section>
+</main>
+</body>
+</html>
