@@ -94,3 +94,6 @@ time{font-size:.83rem;color:#575757;flex:none}
 #adminPanel table{border-collapse:collapse;width:100%;margin:6px 0 12px;text-align:left}
 #adminPanel th,#adminPanel td{padding:7px;border-bottom:1px solid #bcbab0;overflow-wrap:anywhere}
 #adminPanel th{background:#dfebe2}
+
+#adminPanel .adminControls label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+#adminPanel .adminControls input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;box-shadow:none;accent-color:#245c44}
