@@ -196,6 +196,7 @@
     $('myNick').textContent = account.nick;
     $('myUin').textContent = account.uin;
     $('adminOpen').hidden = !admin;
+    initSoundPack(account.uin);
     $('status').value = account.status === 'away' ? 'away' : 'online';
     poll();
   }
@@ -237,8 +238,155 @@
   });
   share.onclick = () => share.select();
 
-  function chime() {
+  const soundEvents = Object.freeze({
+    incoming:'Входящее сообщение', online:'Контакт в сети', request:'Запрос в контакты',
+    sent:'Сообщение отправлено', startup:'Включение звука'
+  });
+  const wavAliases = new Map(Object.entries({
+    message:'incoming', incoming:'incoming', uhoh:'incoming', oh:'incoming',
+    online:'online', onlinealert:'online', auth:'request', authorization:'request',
+    msgsent:'sent', messagesent:'sent', sent:'sent', send:'sent', startup:'startup', start:'startup'
+  }));
+  const wavBuffers = new Map(), wavNames = new Map();
+  let soundOwner = null, soundLoad = Promise.resolve(), soundDB, playingClip;
+  function storage() {
+    if (!soundDB) soundDB = new Promise((resolve,reject) => {
+      const open = indexedDB.open('chat-personal-sounds',1);
+      open.onupgradeneeded = () => open.result.createObjectStore('wav');
+      open.onerror = () => reject(open.error);
+      open.onblocked = () => reject(Error('Хранилище занято другой вкладкой.'));
+      open.onsuccess = () => {
+        const db = open.result;
+        db.onversionchange = () => { db.close(); soundDB = null; };
+        resolve(db);
+      };
+    }).catch(error => { soundDB = null; throw error; });
+    return soundDB;
+  }
+  async function soundRecord(owner,event,operation,value) {
+    const db = await storage();
+    const tx = db.transaction('wav',operation === 'get' ? 'readonly' : 'readwrite');
+    const key = owner + ':' + event;
+    const s = tx.objectStore('wav');
+    const req = operation === 'put' ? s.put(value,key) : operation === 'delete' ? s.delete(key) : s.get(key);
+    return new Promise((resolve,reject) => {
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error || Error('Не удалось сохранить звук.'));
+      tx.onerror = () => reject(tx.error || req.error);
+    });
+  }
+  function getAudio() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) throw Error('Браузер не поддерживает звук.');
+    return audio ||= new Context();
+  }
+  async function readWav(blob) {
+    if (!(blob instanceof Blob) || blob.size < 44 || blob.size > 1048576) throw Error('Нужен WAV до 1 МБ.');
+    const bytes = await blob.arrayBuffer();
+    const h = new DataView(bytes);
+    if (h.getUint32(0) !== 0x52494646 || h.getUint32(8) !== 0x57415645) throw Error('Это не WAV.');
+    const track = await getAudio().decodeAudioData(bytes);
+    if (!Number.isFinite(track.duration) || track.duration <= 0 || track.duration > 10 ||
+        track.numberOfChannels > 2) throw Error('Нужен моно или стерео WAV до 10 секунд.');
+    return track;
+  }
+  function playClip(event) {
+    const buffer = wavBuffers.get(event);
+    if (!buffer || !audio || audio.state !== 'running') return false;
+    try { playingClip?.stop(); } catch {}
+    const clip = audio.createBufferSource();
+    const volume = audio.createGain();
+    volume.gain.value = .65;
+    clip.buffer = buffer;
+    clip.connect(volume).connect(audio.destination);
+    clip.onended = () => {
+      clip.disconnect(); volume.disconnect();
+      if (playingClip === clip) playingClip = null;
+    };
+    clip.start();
+    playingClip = clip;
+    return true;
+  }
+  function renderPack() {
+    $('soundPackList').replaceChildren();
+    for (const [event,label] of Object.entries(soundEvents)) {
+      const name = wavNames.get(event);
+      const row = node('li','',label + (name ? ': ' + name : ' — не задан'));
+      if (name) {
+        const play = node('button','','Прослушать');
+        play.type = 'button';
+        play.onclick = async () => {
+          try {
+            await getAudio().resume();
+            if (!playClip(event)) throw Error('Не удалось воспроизвести.');
+          } catch { $('soundPackStatus').textContent = 'Не удалось воспроизвести файл.'; }
+        };
+        const remove = node('button','','Удалить');
+        remove.type = 'button';
+        remove.onclick = async () => {
+          try {
+            await soundRecord(soundOwner,event,'delete');
+            wavBuffers.delete(event); wavNames.delete(event);
+            renderPack();
+            $('soundPackStatus').textContent = 'Личный звук удалён с этого устройства.';
+          } catch { $('soundPackStatus').textContent = 'Не удалось удалить звук.'; }
+        };
+        row.append(play,remove);
+      }
+      $('soundPackList').append(row);
+    }
+  }
+  function initSoundPack(uin) {
+    soundOwner = uin;
+    wavBuffers.clear(); wavNames.clear();
+    soundLoad = Promise.all(Object.keys(soundEvents).map(async event => {
+      try {
+        const record = await soundRecord(uin,event,'get');
+        if (!record || typeof record.name !== 'string') return;
+        const decoded = await readWav(record.file);
+        if (soundOwner === uin) { wavBuffers.set(event,decoded); wavNames.set(event,record.name); }
+      } catch {}
+    }));
+  }
+  action('soundPackOpen', async () => {
+    if (!$('soundPack').open) $('soundPack').showModal();
+    await soundLoad;
+    $('soundPackStatus').textContent = '';
+    renderPack();
+  });
+  $('soundFiles').onchange = async () => {
+    const input = $('soundFiles'), choice = $('soundEvent').value, owner = soundOwner;
+    const files = Array.from(input.files || []);
+    if (!files.length || owner == null) return;
+    input.value = '';
+    if (choice !== 'auto' && files.length !== 1) {
+      $('soundPackStatus').textContent = 'Для одного события выбери один файл.';
+      return;
+    }
+    input.disabled = true;
+    let saved = 0, skipped = Math.max(0,files.length-20);
+    try {
+      await soundLoad;
+      for (const file of files.slice(0,20)) {
+        const event = choice === 'auto' ? wavAliases.get(file.name.toLowerCase().replace(/\.wav$/,'').replace(/[^a-z]/g,'')) : choice;
+        if (!Object.hasOwn(soundEvents,event)) { skipped++; continue; }
+        try {
+          const decoded = await readWav(file);
+          const name = file.name.slice(0,100);
+          await soundRecord(owner,event,'put',{file,name});
+          if (soundOwner === owner) { wavBuffers.set(event,decoded); wavNames.set(event,name); }
+          saved++;
+        } catch { skipped++; }
+      }
+      renderPack();
+      $('soundPackStatus').textContent = 'Сохранено: ' + saved + (skipped ? ' · Пропущено: ' + skipped +
+        '. Для незнакомого имени выбери событие вручную. Максимум: WAV до 1 МБ и 10 секунд.' : '');
+    } finally { input.disabled = false; }
+  };
+  function chime(event = 'incoming') {
     if (!sound || !audio || audio.state !== 'running') return;
+    if (playClip(event)) return;
+    if (event !== 'incoming' && event !== 'startup') return;
     const t = audio.currentTime;
     for (const [offset, hz] of [[0, 740], [.115, 554]]) {
       const tone = audio.createOscillator(), volume = audio.createGain();
@@ -258,14 +406,15 @@
   updateSound();
   action('sound', async () => {
     if (!sound) {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) throw Error('Браузер не поддерживает звук.');
-      audio ||= new Context();
-      await audio.resume();
+      await getAudio().resume();
+      await soundLoad;
     }
     sound = !sound;
     updateSound();
-    chime();
+    if (!sound) {
+      try { playingClip?.stop(); } catch {}
+    } else if (wavBuffers.has('startup')) chime('startup');
+    else chime();
   });
   function selectPeer(uin) {
     if (peer != null) drafts.set(peer, $('message').value);
@@ -365,6 +514,7 @@
     const target = peer, original = $('message').value, text = original.trim();
     if (!text || !target) return;
     await api('messages', {uin:target, text});
+    chime('sent');
     if (peer === target && $('message').value === original) $('message').value = '';
     if (drafts.get(target) === original) drafts.delete(target);
     // Read via cursor, never optimistically insert: no missed intervening messages.
@@ -386,6 +536,8 @@
     let delay = 2500;
     try {
       const {contacts,requests=[]} = await api('contacts');
+      const freshRequest = previousRequests && requests.some(r => !previousRequests.some(p => p.uin === r.uin));
+      const cameOnline = previous && contacts.some(c => c.status !== 'offline' && previous.some(p => p.uin === c.uin && p.status === 'offline'));
       if (JSON.stringify(previousRequests) !== JSON.stringify(requests)) renderRequests(requests);
       previousRequests = requests;
       const oldUnread = new Map(previous?.map(c => [c.uin,c.unread]));
@@ -404,6 +556,8 @@
         }
       }
       if (beep) chime();
+      else if (freshRequest && wavBuffers.has('request')) chime('request');
+      else if (cameOnline) chime('online');
       if ($('notice').textContent === unavailable) tell('');
     } catch (err) {
       tell(unavailable);

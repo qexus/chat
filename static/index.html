@@ -10,9 +10,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
 <link rel="manifest" href="/manifest.webmanifest?v=3">
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 <script src="/push.js?v=3" defer></script>
-<script src="/app.js?v=5" defer></script>
+<script src="/app.js?v=6" defer></script>
 </head>
 <body>
 <main id="wizard" class="window">
@@ -92,6 +92,7 @@
    <p id="pushInfo" hidden role="status"></p>
    <button type="button" id="invite">Скопировать приглашение</button>
   <input id="share" aria-label="Ссылка-приглашение" readonly hidden>
+  <button type="button" id="soundPackOpen">Личный набор звуков</button>
   <div class="tools"><button type="button" id="sound">Звук</button><button type="button" id="adminOpen" hidden>Админка</button><button type="button" id="logout">Выйти</button></div>
  </section>
  <section class="window conversation">
@@ -116,6 +117,23 @@
  </div>
  <table><thead><tr><th scope="col">UIN</th><th scope="col">Ник</th><th scope="col">Статус</th></tr></thead><tbody id="adminRows"></tbody></table>
  <button type="button" id="adminMore" hidden>Ещё 50</button>
+</dialog>
+<dialog id="soundPack" aria-labelledby="soundPackTitle">
+ <form method="dialog"><button type="submit">Закрыть</button></form>
+ <h2 id="soundPackTitle">Личные звуки ICQ 98a</h2>
+ <p>WAV остаются на этом устройстве. Для импорта выбери свои файлы. Chat не загружает их на сервер.</p>
+ <label>Событие <select id="soundEvent">
+  <option value="auto">Автоматически по именам WAV</option>
+  <option value="incoming">Входящее сообщение</option>
+  <option value="online">Контакт появился в сети</option>
+  <option value="request">Запрос в контакты</option>
+  <option value="sent">Сообщение отправлено</option>
+  <option value="startup">Включение звука</option>
+ </select></label>
+ <label>Добавить WAV <input id="soundFiles" type="file" accept=".wav,audio/wav,audio/x-wav,audio/wave" multiple></label>
+ <p id="soundPackStatus" role="status"></p>
+ <ul id="soundPackList"></ul>
+ <p>Звуки играют в открытом Chat после включения «Звук». Фоновые пуши используют системное уведомление.</p>
 </dialog>
 </body>
 </html>

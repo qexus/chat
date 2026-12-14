@@ -76,6 +76,9 @@ class Chat(unittest.TestCase):
             page = response.read()
             self.assertIn(b'<title>Chat</title>',page)
             self.assertIn(b'name="apple-mobile-web-app-title" content="Chat"',page)
+            self.assertIn(b'id="soundPackOpen"',page)
+            self.assertIn(b'id="soundFiles" type="file"',page)
+            self.assertNotIn(b'name="soundFiles"',page)
         with client.http.open(self.url+'/manifest.webmanifest', timeout=4) as response:
             manifest = json.load(response)
         self.assertEqual((manifest['name'],manifest['short_name']),('Chat','Chat'))
