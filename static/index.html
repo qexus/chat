@@ -7,16 +7,16 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <title>Chat</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
-<link rel="manifest" href="/manifest.webmanifest?v=3">
+<link rel="icon" href="icon.svg?v=glass2" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png?v=glass2">
+<link rel="manifest" href="/manifest.webmanifest?v=5">
 <link rel="stylesheet" href="/style.css?v=5">
-<script src="/push.js?v=3" defer></script>
+<script src="/push.js?v=4" defer></script>
 <script src="/app.js?v=7" defer></script>
 </head>
 <body>
 <main id="wizard" class="window">
- <h1 class="title"><img src="icon.svg" alt="">Chat · Мастер подключения</h1>
+ <h1 class="title"><img src="icon.svg?v=glass2" alt="">Chat · Мастер подключения</h1>
  <div class="wizardBody">
   <aside class="art" aria-hidden="true">
    <div class="brand">CHAT<small>RETRO MESSENGER</small></div>
@@ -82,13 +82,13 @@
 <main id="messenger" data-pane="contacts" hidden>
  <div role="status" id="notice"></div>
  <section class="window roster">
-  <h1 class="title"><img src="icon.svg" alt="">Chat</h1>
+  <h1 class="title"><img src="icon.svg?v=glass2" alt="">Chat</h1>
   <div class="identity"><b id="myNick"></b><small>UIN: <span id="myUin"></span></small></div>
   <select id="status" aria-label="Мой статус"><option value="online">В сети</option><option value="away">Отошёл</option></select>
   <form id="add"><input id="contactUin" inputmode="numeric" placeholder="Номер друга" aria-label="Номер друга" required><button>Добавить</button></form>
   <div id="contactRequests" aria-label="Запросы в контакты" hidden></div>
   <div id="contacts" aria-label="Контакты" role="group"></div>
-  <button type="button" id="pushToggle" hidden>Включить уведомления</button>
+  <button type="button" id="pushToggle" hidden>Отключить уведомления</button>
    <p id="pushInfo" hidden role="status"></p>
    <button type="button" id="invite">Скопировать приглашение</button>
   <input id="share" aria-label="Ссылка-приглашение" readonly hidden>
@@ -96,7 +96,7 @@
   <div class="tools"><button type="button" id="sound">Звук</button><button type="button" id="adminOpen" hidden>Админка</button><button type="button" id="logout">Выйти</button></div>
  </section>
  <section class="window conversation">
-  <div id="empty"><h2 class="title"><img src="icon.svg" alt="">Сообщения</h2><div><img src="icon.svg" alt="" width="64"><h2>Выбери контакт</h2>Или добавь друга по номеру.</div></div>
+  <div id="empty"><h2 class="title"><img src="icon.svg?v=glass2" alt="">Сообщения</h2><div><img src="icon.svg?v=glass2" alt="" width="64"><h2>Выбери контакт</h2>Или добавь друга по номеру.</div></div>
   <div id="chat" hidden>
    <div class="title"><button type="button" id="toContacts">‹ Контакты</button><b id="peerName"></b></div>
    <div id="peerStatus"></div>
