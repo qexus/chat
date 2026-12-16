@@ -13,13 +13,12 @@ window.qexusPush = function(api) {
     return Uint8Array.from(raw,ch => ch.charCodeAt(0));
   }
   function render() {
-    button.textContent = active ? 'Отключить уведомления' : 'Включить уведомления';
-    button.hidden = !registration || !key;
+    button.hidden = !active;
   }
   const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standAlone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  button.addEventListener('click', async () => {
+  async function toggle() {
     if (button.disabled || !registration || !key) return;
     button.disabled = true;
     const mine = generation;
@@ -36,7 +35,7 @@ window.qexusPush = function(api) {
           return;
         }
         // Start subscription within the click. No background permission prompts.
-        const make = subscription ? Promise.resolve(subscription) :
+        const make = subscription && Notification.permission === 'granted' ? Promise.resolve(subscription) :
           registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
         subscription = await make;
         if (mine !== generation) {
@@ -49,14 +48,32 @@ window.qexusPush = function(api) {
       }
     } catch (err) {
       if (Notification.permission === 'denied') message('Уведомления не разрешены в настройках устройства.');
-      else message(err?.name === 'Error' && err.message ? err.message : 'Не удалось настроить уведомления. Попробуй ещё раз.');
+      else message(err?.name === 'Error' && err.message ? err.message : 'Не удалось настроить уведомления на этом устройстве.');
     } finally { button.disabled = false; render(); }
+  }
+  const offerKey = 'qexus:push-offered-v1';
+  let offered = false;
+  function rememberOffer() {
+    offered = true;
+    try { localStorage.setItem(offerKey, '1'); } catch {}
+  }
+  button.addEventListener('click', event => {
+    if (!event.isTrusted || !active) return;
+    rememberOffer();
+    void toggle();
+  });
+  document.getElementById('contacts')?.addEventListener('click', event => {
+    if (!event.isTrusted || !event.target.closest('button.contact') ||
+        offered || active || !registration || !key || Notification.permission === 'denied') return;
+    try { if (localStorage.getItem(offerKey)) return; } catch {}
+    rememberOffer();
+    void toggle();
   });
   return {
     async ready() {
       const mine = ++generation;
       if (isAppleMobile && !standAlone) {
-        message('На iPhone: Safari → Поделиться → На экран «Домой». Открой чат через эту иконку и включи уведомления.');
+        message('На iPhone: Safari → Поделиться → На экран «Домой». Открой чат через эту иконку. Запрос появится при открытии переписки.');
         return;
       }
       if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) {
