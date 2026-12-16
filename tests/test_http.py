@@ -99,10 +99,12 @@ class Chat(unittest.TestCase):
         client.call(endpoint, expect=404, headers={'X-Qexus-Presence-Key': secrets.token_hex(32)})
         self.assertEqual(client.call(endpoint, headers=headers), {'online': 0})
 
-        for nick in ('Private nickname A', 'Private nickname B', 'Private nickname C'):
-            Client(self.url).call('register',dict(nick=nick,invite=self.invite(),password=PASSWORD))
+        now = int(time.time())
         with sqlite3.connect(db) as conn:
-            conn.execute('UPDATE users SET seen=? WHERE nick=?', (int(time.time())-60,'Private nickname B'))
+            conn.executemany('INSERT INTO users(uin,nick,salt,digest,seen) VALUES(?,?,?,?,?)',
+                             [(10001, 'Private nickname A', b'', b'', now),
+                              (10002, 'Private nickname B', b'', b'', now-60),
+                              (10003, 'Private nickname C', b'', b'', now)])
         self.assertEqual(client.call(endpoint, headers=headers), {'online': 2})
 
     def test_admin_overview_and_aggregate_visits(self):
