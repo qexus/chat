@@ -251,6 +251,11 @@ class Handler(BaseHTTPRequestHandler):
         cookies = SimpleCookie(self.headers.get('Cookie',''))
         token = digest(cookies['qsession'].value if 'qsession' in cookies else '')
         now = int(time.time())
+        if route == 'GET /api/internal/presence':
+            if not self.server.presence_secret or not hmac.compare_digest(self.headers.get('X-Qexus-Presence-Key','').encode(), self.server.presence_secret):
+                raise Error(404,'Нет такой команды.')
+            tally = db.execute('SELECT COUNT(*) FROM users WHERE seen>?',(now-PRESENCE_SECS,)).fetchone()[0]
+            return {'online': tally}
         if route in ('POST /api/internal/push/fetch','POST /api/internal/push/result'):
             if not self.server.push_secret or not hmac.compare_digest(
                   self.headers.get('X-Qexus-Push-Key','').encode(), self.server.push_secret):
@@ -524,6 +529,13 @@ if __name__ == '__main__':
                 if re.fullmatch(r'[1-9][0-9]{0,17}',value):
                     server.admin_uin = int(value)
             server.challenge_key = secrets.token_bytes(32)
+            server.presence_secret = None
+            presence_config = Path(args.db).with_name('presence.key')
+            if presence_config.is_file():
+                value = presence_config.read_text().strip()
+                if not re.fullmatch(r'[0-9a-f]{64}',value):
+                    raise SystemExit('Invalid presence key')
+                server.presence_secret = value.encode()
             server.push_secret = None
             server.push_public = None
             config = Path(args.db).with_name('push-config.json')

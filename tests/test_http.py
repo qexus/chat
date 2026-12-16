@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import build_opener, ProxyHandler, HTTPCookieProcessor, Request
 from urllib.error import HTTPError, URLError
-import json, socket, sqlite3, subprocess, sys, time, unittest
+import json, secrets, socket, sqlite3, subprocess, sys, time, unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "Local-test-123!"
@@ -16,10 +16,10 @@ class Client:
         self.jar = CookieJar()
         self.http = build_opener(ProxyHandler({}), HTTPCookieProcessor(self.jar))
 
-    def call(self, path, body=None, expect=200):
+    def call(self, path, body=None, expect=200, headers=None):
         req = Request(self.origin+'/api/'+path,
                       None if body is None else json.dumps(body).encode(),
-                      {'Content-Type': 'application/json', 'Origin': self.origin})
+                      {'Content-Type': 'application/json', 'Origin': self.origin, **(headers or {})})
         try:
             response = self.http.open(req, timeout=6)
         except HTTPError as err:
@@ -83,6 +83,29 @@ class Chat(unittest.TestCase):
             manifest = json.load(response)
         self.assertEqual((manifest['name'],manifest['short_name']),('Chat','Chat'))
         self.assertEqual((manifest['id'],manifest['start_url'],manifest['scope']),('/','/','/'))
+
+    def test_internal_presence_only_aggregate_and_key(self):
+        client = Client(self.url)
+        endpoint = 'internal/presence'
+        key = secrets.token_hex(32)
+        headers = {'X-Qexus-Presence-Key': key}
+        client.call(endpoint, expect=404, headers=headers)
+        self.stop()
+        db = Path(self.cli[-1])
+        db.with_name('presence.key').write_text(key)
+        self.start()
+        client.call(endpoint, expect=404)
+        client.call(endpoint, expect=404, headers={'X-Qexus-Push-Key': key})
+        client.call(endpoint, expect=404, headers={'X-Qexus-Presence-Key': secrets.token_hex(32)})
+        self.assertEqual(client.call(endpoint, headers=headers), {'online': 0})
+
+        now = int(time.time())
+        with sqlite3.connect(db) as conn:
+            conn.executemany('INSERT INTO users(uin,nick,salt,digest,seen) VALUES(?,?,?,?,?)',
+                             [(10001, 'Private nickname A', b'', b'', now),
+                              (10002, 'Private nickname B', b'', b'', now-60),
+                              (10003, 'Private nickname C', b'', b'', now)])
+        self.assertEqual(client.call(endpoint, headers=headers), {'online': 2})
 
     def test_admin_overview_and_aggregate_visits(self):
         guest, admin, member = (Client(self.url) for _ in range(3))
